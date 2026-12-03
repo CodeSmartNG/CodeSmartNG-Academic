@@ -1,8 +1,7 @@
 export default function WhatsAppButton() {
-  // 👈 CHANGE THIS to your actual WhatsApp number (with country code, no + or spaces)
-  // Example for Nigeria: 2348012345678
+  // 👈 Your actual WhatsApp number (with country code, no + or spaces)
   const phoneNumber = "2348021025168"; 
-  const message = "Hello CodeSmartNG Support, I need help with my school portal.";
+  const message = "Hello Kaventra Technologies Support, I need help with my school portal.";
   
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 
@@ -16,9 +15,9 @@ export default function WhatsAppButton() {
     >
       <i className="fab fa-whatsapp text-3xl"></i>
       
-      {/* Optional Tooltip on hover */}
+      {/* Tooltip on hover */}
       <span className="absolute right-full mr-3 bg-slate-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-        Chat with Support
+        Chat with Kaventra Support
       </span>
     </a>
   );
