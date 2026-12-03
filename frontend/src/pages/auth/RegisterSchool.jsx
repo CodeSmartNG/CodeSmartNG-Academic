@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link, useSearchParams } from "react-router-dom"; // 👈 Added useSearchParams
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import api from "../../services/api";
 
 export default function RegisterSchool() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams(); // 👈 Read URL params
+  const [searchParams] = useSearchParams();
   
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
@@ -20,7 +20,7 @@ export default function RegisterSchool() {
     phone: "",
     proprietorName: "",
     password: "",
-    referralCode: searchParams.get("ref") || "", // 👈 Auto-fill from URL if present
+    referralCode: searchParams.get("ref") || "",
   });
 
   const update = (field, value) => setForm({ ...form, [field]: value });
@@ -97,7 +97,6 @@ export default function RegisterSchool() {
     setError("");
     setLoading(true);
     try {
-      // 👈 The referralCode is automatically sent via `...form`
       await api.post("/auth/register-school", { ...form, slug: slugPreview });
       setSuccess(true);
     } catch (err) {
@@ -116,7 +115,7 @@ export default function RegisterSchool() {
           </div>
           <h2 className="text-2xl font-bold text-slate-900 mb-2">Registration Successful!</h2>
           <p className="text-slate-500 text-sm mb-6">
-            Your <strong>{form.tracks.includes("secondary") ? (form.tracks.includes("nursery_primary") ? "combined Primary & Secondary" : "Secondary") : "Primary"}</strong> school has been registered. The CodeSmartNG Super Admin will review and approve your account shortly. You will be notified by email.
+            Your <strong>{form.tracks.includes("secondary") ? (form.tracks.includes("nursery_primary") ? "combined Primary & Secondary" : "Secondary") : "Primary"}</strong> school has been registered. The Kaventra Super Admin will review and approve your account shortly. You will be notified by email.
           </p>
           <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 text-left">
             <p className="text-xs text-blue-800 font-semibold mb-1">Next Steps:</p>
@@ -153,8 +152,8 @@ export default function RegisterSchool() {
               <i className="fas fa-graduation-cap text-blue-900 text-xl"></i>
             </div>
             <div>
-              <div className="font-bold text-white text-lg leading-tight">CodeSmartNG</div>
-              <div className="text-xs text-blue-200">Academic Portal</div>
+              <div className="font-bold text-white text-lg leading-tight">Kaventra</div>
+              <div className="text-xs text-blue-200">School Portal</div>
             </div>
           </div>
 
@@ -165,7 +164,7 @@ export default function RegisterSchool() {
               Today.
             </h1>
             <p className="text-blue-100 text-lg max-w-md">
-              Join leading Nigerian schools using CodeSmartNG to automate their operations. First month free.
+              Join leading Nigerian schools using Kaventra to automate their operations. First month free.
             </p>
 
             <div className="space-y-3 pt-4">
@@ -200,8 +199,8 @@ export default function RegisterSchool() {
               <i className="fas fa-graduation-cap text-amber-400 text-xl"></i>
             </div>
             <div>
-              <div className="font-bold text-slate-900 text-lg leading-tight">CodeSmartNG</div>
-              <div className="text-xs text-slate-500">Academic Portal</div>
+              <div className="font-bold text-slate-900 text-lg leading-tight">Kaventra</div>
+              <div className="text-xs text-slate-500">School Portal</div>
             </div>
           </div>
 
@@ -323,7 +322,7 @@ export default function RegisterSchool() {
                     </div>
                     {slugPreview && (
                       <p className="text-xs text-slate-400 mt-1">
-                        Your URL: <span className="font-mono text-blue-700">{slugPreview}.codesmartng.com</span>
+                        Your URL: <span className="font-mono text-blue-700">{slugPreview}.kaventra.com</span>
                       </p>
                     )}
                   </div>
@@ -456,7 +455,7 @@ export default function RegisterSchool() {
                     )}
                   </div>
 
-                  {/* 👈 Affiliate: Referral Code Input */}
+                  {/* Affiliate: Referral Code Input */}
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1.5">
                       Referral Code <span className="text-slate-400 font-normal">(optional)</span>
