@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { downloadRoadmap } from "../../utils/generateRoadmapPDF"; // 👈 Import PDF Generator
+import { downloadRoadmap } from "../../utils/generateRoadmapPDF";
 
 export default function Login() {
   const { login } = useAuth();
@@ -42,8 +42,8 @@ export default function Login() {
               <i className="fas fa-graduation-cap text-blue-900 text-xl"></i>
             </div>
             <div>
-              <div className="font-bold text-white text-lg leading-tight">CodeSmartNG</div>
-              <div className="text-xs text-blue-200">Academic Portal</div>
+              <div className="font-bold text-white text-lg leading-tight">Kaventra</div>
+              <div className="text-xs text-blue-200">School Portal</div>
             </div>
           </div>
 
@@ -99,8 +99,8 @@ export default function Login() {
               <i className="fas fa-graduation-cap text-amber-400 text-xl"></i>
             </div>
             <div>
-              <div className="font-bold text-slate-900 text-lg leading-tight">CodeSmartNG</div>
-              <div className="text-xs text-slate-500">Academic Portal</div>
+              <div className="font-bold text-slate-900 text-lg leading-tight">Kaventra</div>
+              <div className="text-xs text-slate-500">School Portal</div>
             </div>
           </div>
 
@@ -205,7 +205,7 @@ export default function Login() {
                 <div className="w-full border-t border-slate-200"></div>
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-white px-3 text-slate-400">New to CodeSmartNG?</span>
+                <span className="bg-white px-3 text-slate-400">New to Kaventra?</span>
               </div>
             </div>
 
@@ -216,7 +216,6 @@ export default function Login() {
               Register Your School
             </Link>
 
-            {/* 👈 Added the User Guide Download Link here */}
             <div className="pt-4 border-t border-slate-100 text-center">
               <button 
                 onClick={downloadRoadmap}
@@ -230,7 +229,7 @@ export default function Login() {
           </div>
 
           <p className="text-center text-xs text-slate-400 mt-6">
-            © {new Date().getFullYear()} Kaventra Technologies· All rights reserved
+            © {new Date().getFullYear()} Kaventra Technologies · All rights reserved
           </p>
         </div>
       </div>
