@@ -22,6 +22,8 @@ import subscriptionRoutes from "./routes/subscription.routes.js";
 import timetableRoutes from "./routes/timetable.routes.js";
 import examRoutes from "./routes/exam.routes.js";
 import affiliateRoutes from "./routes/affiliate.routes.js";
+import systemAnnouncementRoutes from "./routes/systemAnnouncement.routes.js";
+
 
 const app = express();
 
@@ -64,6 +66,8 @@ app.use("/api/subscriptions", subscriptionRoutes);
 app.use("/api/timetables", timetableRoutes);
 app.use("/api/exams", examRoutes);
 app.use("/api/affiliates", affiliateRoutes);
+app.use("/api/system-announcements", systemAnnouncementRoutes);
+
 
 app.get("/", (_, res) =>
   res.json({ success: true, message: "CodeSmartNG Academic API", version: "1.0.0" })
