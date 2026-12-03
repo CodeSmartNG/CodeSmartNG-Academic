@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
-import WhatsAppButton from "../components/WhatsAppButton"; // 👈 Import the button
+import WhatsAppButton from "../components/WhatsAppButton";
 
 const NAV_BY_ROLE = {
   super_admin: [
@@ -10,7 +10,6 @@ const NAV_BY_ROLE = {
     { to: "/dashboard/schools", label: "Schools", icon: "fa-school" },
     { to: "/dashboard/affiliate", label: "Affiliate", icon: "fa-gift" },
     { to: "/dashboard/system-announcements", label: "System Emails", icon: "fa-bullhorn" },
-    
   ],
   proprietor: [
     { to: "/dashboard", label: "Overview", icon: "fa-chart-line", end: true },
@@ -56,7 +55,6 @@ const NAV_BY_ROLE = {
     { to: "/dashboard/messages", label: "Messages", icon: "fa-envelope" },
     { to: "/dashboard/announcements/view", label: "Announcements", icon: "fa-bullhorn" },
     { to: "/dashboard/affiliate", label: "Affiliate", icon: "fa-gift" },
-    
   ],
   parent: [
     { to: "/dashboard", label: "Overview", icon: "fa-chart-line", end: true },
@@ -69,7 +67,7 @@ const NAV_BY_ROLE = {
     { to: "/dashboard/contact", label: "Contact School", icon: "fa-envelope" },
     { to: "/dashboard/profile", label: "Profile", icon: "fa-user" },
     { to: "/dashboard/exams/children", label: "Exam Registration", icon: "fa-file-signature" },
-    
+    { to: "/dashboard/affiliate", label: "Affiliate", icon: "fa-gift" },
   ],
   pupil: [
     { to: "/dashboard", label: "Overview", icon: "fa-chart-line", end: true },
@@ -136,8 +134,9 @@ export default function DashboardLayout() {
               <i className="fas fa-graduation-cap text-lg" />
             </div>
             <div>
-              <div className="font-bold text-slate-800 leading-tight">CodeSmartNG</div>
-              <div className="text-xs text-slate-500">Academic Portal</div>
+              {/* 👈 Kaventra Branding */}
+              <div className="font-bold text-slate-800 leading-tight">Kaventra</div>
+              <div className="text-xs text-slate-500">School Portal</div>
             </div>
           </div>
           <button 
@@ -253,7 +252,6 @@ export default function DashboardLayout() {
         </main>
       </div>
 
-      {/* 👈 SAS: WhatsApp Floating Button */}
       <WhatsAppButton />
     </div>
   );
