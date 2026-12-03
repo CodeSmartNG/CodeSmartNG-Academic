@@ -15,7 +15,7 @@ export const registerSchool = async (req, res) => {
     const { 
       schoolName, email, phone, address, proprietorName, password,
       tracks,
-      referralCode // 👈 Affiliate: Extract the referral code
+      referralCode
     } = req.body;
 
     const existingSchool = await School.findOne({ email });
@@ -23,7 +23,6 @@ export const registerSchool = async (req, res) => {
       return res.status(400).json({ success: false, message: "A school with this email already exists" });
     }
 
-    // 👈 Affiliate: Find the user who owns this referral code
     let referrer = null;
     if (referralCode) {
       referrer = await User.findOne({ referralCode: referralCode.toUpperCase() });
@@ -37,7 +36,7 @@ export const registerSchool = async (req, res) => {
       proprietorName,
       tracks: tracks && tracks.length > 0 ? tracks : ["nursery_primary"],
       status: "pending", 
-      referredByAffiliate: referrer ? referrer._id : null, // 👈 Save referrer
+      referredByAffiliate: referrer ? referrer._id : null,
     });
 
     const user = await User.create({
@@ -46,7 +45,7 @@ export const registerSchool = async (req, res) => {
       password,
       role: "proprietor",
       schoolId: school._id,
-      referredBy: referrer ? referrer._id : null, // 👈 Save on proprietor too
+      referredBy: referrer ? referrer._id : null,
     });
 
     if (school.tracks.includes("secondary")) {
@@ -71,7 +70,7 @@ export const registerSchool = async (req, res) => {
 export const getAllSchools = async (req, res) => {
   try {
     const schools = await School.find()
-      .populate("referredByAffiliate", "fullName email referralCode") // 👈 Affiliate: Show referrer details
+      .populate("referredByAffiliate", "fullName email referralCode")
       .sort({ createdAt: -1 });
     res.status(200).json({ success: true, data: { schools } });
   } catch (err) {
@@ -100,9 +99,9 @@ export const approveSchool = async (req, res) => {
       const loginUrl = `${process.env.CLIENT_URL}/login`;
       const html = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px;">
-          <h2 style="color: #0b2b4f; text-align: center;">Welcome to CodeSmartNG!</h2>
+          <h2 style="color: #0b2b4f; text-align: center;">Welcome to Kaventra!</h2>
           <p style="color: #334155; font-size: 16px;">Dear ${school.proprietorName},</p>
-          <p style="color: #334155; font-size: 16px;">Great news! Your school, <strong>${school.name}</strong>, has been officially approved by the CodeSmartNG management.</p>
+          <p style="color: #334155; font-size: 16px;">Great news! Your school, <strong>${school.name}</strong>, has been officially approved by the Kaventra Technologies management.</p>
           <p style="color: #334155; font-size: 16px;">You can now log in to your dashboard to start managing your pupils, teachers, and classes.</p>
           
           <div style="text-align: center; margin: 30px 0;">
@@ -116,13 +115,13 @@ export const approveSchool = async (req, res) => {
           </div>
           
           <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
-          <p style="color: #94a3b8; font-size: 12px; text-align: center;">If you need help, contact CodeSmartNG support.</p>
+          <p style="color: #94a3b8; font-size: 12px; text-align: center;">If you need help, contact Kaventra Technologies support.</p>
         </div>
       `;
 
       await sendEmail({
         email: school.email,
-        subject: "Your School has been Approved - CodeSmartNG",
+        subject: "Your School has been Approved - Kaventra Technologies",
         message: `Dear ${school.proprietorName}, your school ${school.name} has been approved. Log in at ${loginUrl}`,
         html,
       });
