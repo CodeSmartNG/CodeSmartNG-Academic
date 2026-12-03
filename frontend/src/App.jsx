@@ -27,6 +27,8 @@ import ExamRegistration from "./pages/school-admin/ExamRegistration";
 // ── Announcements ───────────────────────────────────────────
 import AnnouncementList from "./pages/school-admin/Announcements/AnnouncementList";
 import CreateAnnouncement from "./pages/school-admin/Announcements/CreateAnnouncement";
+import SystemAnnouncements from "./pages/super-admin/SystemAnnouncements";
+
 
 // ── Students ────────────────────────────────────────────────
 import StudentList from "./pages/school-admin/Students/StudentList";
@@ -168,6 +170,15 @@ export default function App() {
                 }
               />
 
+              
+<Route
+  path="/dashboard/system-announcements"
+  element={
+    <RoleRoute allow={["super_admin"]}>
+      <SystemAnnouncements />
+    </RoleRoute>
+  }
+/>
               {/* ── Students ───────────────────────────── */}
               <Route
                 path="/dashboard/students"
