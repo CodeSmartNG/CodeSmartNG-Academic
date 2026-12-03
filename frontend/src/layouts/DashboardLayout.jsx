@@ -9,6 +9,8 @@ const NAV_BY_ROLE = {
     { to: "/dashboard", label: "Overview", icon: "fa-chart-line", end: true },
     { to: "/dashboard/schools", label: "Schools", icon: "fa-school" },
     { to: "/dashboard/affiliate", label: "Affiliate", icon: "fa-gift" },
+    { to: "/dashboard/system-announcements", label: "System Emails", icon: "fa-bullhorn" },
+    
   ],
   proprietor: [
     { to: "/dashboard", label: "Overview", icon: "fa-chart-line", end: true },
