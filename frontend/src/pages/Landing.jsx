@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { downloadRoadmap } from "../utils/generateRoadmapPDF"; // 👈 Import the PDF generator
+import { downloadRoadmap } from "../utils/generateRoadmapPDF"; 
 
 export default function Landing() {
   return (
@@ -11,7 +11,7 @@ export default function Landing() {
             <div className="w-10 h-10 rounded-xl bg-blue-900 flex items-center justify-center">
               <i className="fas fa-graduation-cap text-amber-400"></i>
             </div>
-            <span className="font-bold text-slate-900 text-lg">CodeSmartNG</span>
+            <span className="font-bold text-slate-900 text-lg">Kaventra</span>
           </div>
           <div className="hidden md:flex items-center gap-8 text-sm text-slate-600">
             <a href="#features" className="hover:text-blue-700">Features</a>
@@ -49,7 +49,6 @@ export default function Landing() {
             <Link to="/register-school" className="bg-blue-900 text-white px-8 py-4 rounded-xl font-semibold hover:bg-blue-800 transition shadow-lg shadow-blue-900/30">
               Start Your Free Trial →
             </Link>
-            {/* 👈 Added the PDF Download Button here */}
             <button 
               onClick={downloadRoadmap} 
               className="bg-white border-2 border-slate-200 text-slate-700 px-8 py-4 rounded-xl font-semibold hover:border-blue-700 hover:text-blue-700 transition flex items-center justify-center gap-2"
@@ -94,7 +93,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── Why CodeSmartNG ───────────────────────────────── */}
+      {/* ── Why Kaventra ───────────────────────────────── */}
       <section className="py-20 px-6">
         <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
           <div>
@@ -181,17 +180,16 @@ export default function Landing() {
             <div className="w-10 h-10 rounded-xl bg-amber-400 flex items-center justify-center">
               <i className="fas fa-graduation-cap text-blue-900"></i>
             </div>
-            <span className="font-bold text-lg">CodeSmartNG Academic</span>
+            <span className="font-bold text-lg">Kaventra Technologies</span>
           </div>
           <p className="text-blue-200 text-sm mb-6">Smart School Management, Better Learning.</p>
           <div className="flex justify-center gap-6 text-sm text-blue-200">
             <Link to="/login" className="hover:text-white">Login</Link>
             <Link to="/register-school" className="hover:text-white">Register</Link>
-            {/* 👈 Added User Guide Link to Footer too */}
             <button onClick={downloadRoadmap} className="hover:text-white">User Guide</button>
-            <a href="mailto:hello@codesmartng.com" className="hover:text-white">Contact</a>
+            <a href="mailto:hello@kaventra.com" className="hover:text-white">Contact</a>
           </div>
-          <p className="text-xs text-blue-300 mt-8">© {new Date().getFullYear()} CodeSmartNG. All rights reserved.</p>
+          <p className="text-xs text-blue-300 mt-8">© {new Date().getFullYear()} Kaventra Technologies. All rights reserved.</p>
         </div>
       </footer>
     </div>
