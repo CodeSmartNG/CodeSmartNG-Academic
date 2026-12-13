@@ -1,44 +1,69 @@
 import School from "../models/School.js";
-import User from "../models/User.js"; 
+import User from "../models/User.js";
 import Student from "../models/Student.js";
-import Class from "../models/Class.js";           
-import Subject from "../models/Subject.js";       
-import ClassLevel from "../models/ClassLevel.js"; 
+import Class from "../models/Class.js";
+import Subject from "../models/Subject.js";
+import ClassLevel from "../models/ClassLevel.js";
 import { seedSecondarySchool } from "../services/seedSchool.js";
-import sendEmail from "../utils/sendEmail.js"; 
+import sendEmail from "../utils/sendEmail.js";
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/auth/register-school
 // ─────────────────────────────────────────────────────────────
 export const registerSchool = async (req, res) => {
   try {
-    const { 
-      schoolName, email, phone, address, proprietorName, password,
+    const {
+      schoolName,
+      email,
+      phone,
+      address,
+      proprietorName,
+      password,
       tracks,
-      referralCode
+      referralCode,
     } = req.body;
 
-    const existingSchool = await School.findOne({ email });
-    if (existingSchool) {
-      return res.status(400).json({ success: false, message: "A school with this email already exists" });
+    // ── 1. Validate & sanitize tracks ───────────────────────
+    const validTracks = ["nursery_primary", "secondary"];
+    const sanitizedTracks = (
+      tracks && tracks.length > 0 ? tracks : ["nursery_primary"]
+    ).filter((t) => validTracks.includes(t));
+
+    if (sanitizedTracks.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select at least one valid school track (Nursery/Primary or Secondary).",
+      });
     }
 
+    // ── 2. Check existing school ────────────────────────────
+    const existingSchool = await School.findOne({ email });
+    if (existingSchool) {
+      return res.status(400).json({
+        success: false,
+        message: "A school with this email already exists",
+      });
+    }
+
+    // ── 3. Referral lookup ──────────────────────────────────
     let referrer = null;
     if (referralCode) {
       referrer = await User.findOne({ referralCode: referralCode.toUpperCase() });
     }
 
+    // ── 4. Create school (pre-save hook auto-fills classes) ─
     const school = await School.create({
       name: schoolName,
       email,
       phone,
       address,
       proprietorName,
-      tracks: tracks && tracks.length > 0 ? tracks : ["nursery_primary"],
-      status: "pending", 
+      tracks: sanitizedTracks,
+      status: "pending",
       referredByAffiliate: referrer ? referrer._id : null,
     });
 
+    // ── 5. Create proprietor user ───────────────────────────
     const user = await User.create({
       fullName: proprietorName,
       email,
@@ -48,8 +73,12 @@ export const registerSchool = async (req, res) => {
       referredBy: referrer ? referrer._id : null,
     });
 
-    if (school.tracks.includes("secondary")) {
-      await seedSecondarySchool(school._id);
+    // ── 6. Seed secondary data (idempotent guard) ───────────
+    if (sanitizedTracks.includes("secondary")) {
+      const existingLevels = await ClassLevel.countDocuments({ schoolId: school._id });
+      if (existingLevels === 0) {
+        await seedSecondarySchool(school._id);
+      }
     }
 
     res.status(201).json({
@@ -57,7 +86,6 @@ export const registerSchool = async (req, res) => {
       message: "School registered successfully. Awaiting approval.",
       data: { school, user: { id: user._id, email: user.email } },
     });
-
   } catch (error) {
     console.error("registerSchool error:", error);
     res.status(500).json({ success: false, message: error.message });
@@ -85,16 +113,23 @@ export const getAllSchools = async (req, res) => {
 export const approveSchool = async (req, res) => {
   try {
     const school = await School.findById(req.params.id);
-    if (!school) return res.status(404).json({ success: false, message: "School not found" });
+    if (!school) {
+      return res.status(404).json({ success: false, message: "School not found" });
+    }
 
     school.status = "approved";
     school.approvedAt = new Date();
     await school.save();
 
+    // ── Idempotent seeding ──────────────────────────────────
     if (school.tracks && school.tracks.includes("secondary")) {
-      await seedSecondarySchool(school._id);
+      const existingLevels = await ClassLevel.countDocuments({ schoolId: school._id });
+      if (existingLevels === 0) {
+        await seedSecondarySchool(school._id);
+      }
     }
 
+    // ── Send approval email ─────────────────────────────────
     try {
       const loginUrl = `${process.env.CLIENT_URL}/login`;
       const html = `
@@ -130,7 +165,11 @@ export const approveSchool = async (req, res) => {
       console.error("❌ Failed to send approval email:", emailError);
     }
 
-    res.json({ success: true, message: "School approved and email sent", data: { school } });
+    res.json({
+      success: true,
+      message: "School approved and email sent",
+      data: { school },
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -147,7 +186,9 @@ export const rejectSchool = async (req, res) => {
       { status: "rejected", rejectionReason: reason || "Not specified" },
       { new: true }
     );
-    if (!school) return res.status(404).json({ success: false, message: "School not found" });
+    if (!school) {
+      return res.status(404).json({ success: false, message: "School not found" });
+    }
     res.json({ success: true, message: "School rejected", data: { school } });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -164,7 +205,9 @@ export const suspendSchool = async (req, res) => {
       { status: "suspended" },
       { new: true }
     );
-    if (!school) return res.status(404).json({ success: false, message: "School not found" });
+    if (!school) {
+      return res.status(404).json({ success: false, message: "School not found" });
+    }
     res.json({ success: true, message: "School suspended", data: { school } });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -177,12 +220,15 @@ export const suspendSchool = async (req, res) => {
 export const deleteSchool = async (req, res) => {
   try {
     const school = await School.findById(req.params.id);
-    if (!school) return res.status(404).json({ success: false, message: "School not found" });
+    if (!school) {
+      return res.status(404).json({ success: false, message: "School not found" });
+    }
 
     if (school.status === "approved" && req.query.force !== "true") {
       return res.status(400).json({
         success: false,
-        message: "Cannot delete an active school. Suspend it first, or append ?force=true to the URL.",
+        message:
+          "Cannot delete an active school. Suspend it first, or append ?force=true to the URL.",
       });
     }
 
@@ -196,9 +242,9 @@ export const deleteSchool = async (req, res) => {
 
     await school.deleteOne();
 
-    res.json({ 
-      success: true, 
-      message: `"${school.name}" and all its data have been permanently deleted.` 
+    res.json({
+      success: true,
+      message: `"${school.name}" and all its data have been permanently deleted.`,
     });
   } catch (err) {
     console.error("❌ deleteSchool error:", err);
@@ -217,16 +263,25 @@ export const getPlatformStats = async (req, res) => {
       pendingSchools,
       suspendedSchools,
       totalUsers,
-      totalPupils, 
+      totalPupils,
       totalTeachers,
+      secondarySchools,
+      primaryOnlySchools,
     ] = await Promise.all([
       School.countDocuments(),
       School.countDocuments({ status: "approved" }),
       School.countDocuments({ status: "pending" }),
       School.countDocuments({ status: "suspended" }),
       User.countDocuments(),
-      Student.countDocuments(), 
+      Student.countDocuments(),
       User.countDocuments({ role: "teacher" }),
+      // Schools with secondary track
+      School.countDocuments({ tracks: "secondary" }),
+      // Schools with nursery_primary but NOT secondary
+      School.countDocuments({
+        tracks: "nursery_primary",
+        tracks: { $ne: "secondary" },
+      }),
     ]);
 
     res.json({
@@ -237,6 +292,8 @@ export const getPlatformStats = async (req, res) => {
           approved: approvedSchools,
           pending: pendingSchools,
           suspended: suspendedSchools,
+          secondary: secondarySchools,
+          primaryOnly: primaryOnlySchools,
         },
         users: {
           total: totalUsers,
@@ -251,27 +308,64 @@ export const getPlatformStats = async (req, res) => {
   }
 };
 
+// ─────────────────────────────────────────────────────────────
+// GET /api/schools/me
+// ─────────────────────────────────────────────────────────────
 export const getMySchool = async (req, res) => {
   try {
     const school = await School.findById(req.user.schoolId);
-    if (!school) return res.status(404).json({ success: false, message: "School not found" });
+    if (!school) {
+      return res.status(404).json({ success: false, message: "School not found" });
+    }
     res.json({ success: true, data: { school } });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 };
 
+// ─────────────────────────────────────────────────────────────
+// PATCH /api/schools/me
+// ─────────────────────────────────────────────────────────────
 export const updateMySchool = async (req, res) => {
   try {
     const school = await School.findById(req.user.schoolId);
-    if (!school) return res.status(404).json({ success: false, message: "School not found" });
+    if (!school) {
+      return res.status(404).json({ success: false, message: "School not found" });
+    }
 
+    // ── Basic fields ────────────────────────────────────────
     if (req.body.name) school.name = req.body.name;
     if (req.body.phone) school.phone = req.body.phone;
     if (req.body.address) school.address = req.body.address;
-    
     if (req.body.logoUrl !== undefined) school.logoUrl = req.body.logoUrl;
 
+    // ── Tracks: allow ADD only, never REMOVE ────────────────
+    if (req.body.tracks && Array.isArray(req.body.tracks)) {
+      const validTracks = ["nursery_primary", "secondary"];
+      const requestedTracks = req.body.tracks.filter((t) =>
+        validTracks.includes(t)
+      );
+
+      const hasSecondaryBefore = school.tracks.includes("secondary");
+
+      // Merge (only add, never remove existing tracks)
+      const mergedTracks = [
+        ...new Set([...school.tracks, ...requestedTracks]),
+      ];
+      school.tracks = mergedTracks;
+
+      // If secondary was JUST added, seed its levels
+      if (!hasSecondaryBefore && mergedTracks.includes("secondary")) {
+        const existingLevels = await ClassLevel.countDocuments({
+          schoolId: school._id,
+        });
+        if (existingLevels === 0) {
+          await seedSecondarySchool(school._id);
+        }
+      }
+    }
+
+    // ── Nested settings ─────────────────────────────────────
     if (req.body.settings) {
       if (req.body.settings.bankDetails) {
         school.settings.bankDetails = req.body.settings.bankDetails;
@@ -297,11 +391,15 @@ export const updateMySchool = async (req, res) => {
 export const renewSchoolSubscription = async (req, res) => {
   try {
     const school = await School.findById(req.params.id);
-    if (!school) return res.status(404).json({ success: false, message: "School not found" });
+    if (!school) {
+      return res.status(404).json({ success: false, message: "School not found" });
+    }
 
-    const currentExpiry = school.subscriptionExpiresAt ? new Date(school.subscriptionExpiresAt) : new Date();
+    const currentExpiry = school.subscriptionExpiresAt
+      ? new Date(school.subscriptionExpiresAt)
+      : new Date();
     const baseDate = currentExpiry > new Date() ? currentExpiry : new Date();
-    
+
     const newExpiry = new Date(baseDate);
     newExpiry.setDate(newExpiry.getDate() + 30);
 
@@ -309,10 +407,10 @@ export const renewSchoolSubscription = async (req, res) => {
     school.subscriptionStatus = "active";
     await school.save();
 
-    res.json({ 
-      success: true, 
-      message: `Subscription renewed until ${newExpiry.toDateString()}`, 
-      data: { school } 
+    res.json({
+      success: true,
+      message: `Subscription renewed until ${newExpiry.toDateString()}`,
+      data: { school },
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
