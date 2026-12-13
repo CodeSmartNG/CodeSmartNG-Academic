@@ -78,7 +78,8 @@ const NAV_BY_ROLE = {
 };
 
 export default function DashboardLayout() {
-  const { user, logout, activeTrack, changeTrack } = useAuth();
+  // ✅ FIXED: pull 'school' from context too
+  const { user, school, logout, activeTrack, changeTrack } = useAuth();
   
   const navigate = useNavigate();
   const location = useLocation();
@@ -87,7 +88,9 @@ export default function DashboardLayout() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const hasMultipleTracks = user?.schoolTracks?.length > 1;
+  // ✅ FIXED: read from school.tracks, NOT user.schoolTracks
+  const schoolTracks = school?.tracks || [];
+  const hasMultipleTracks = schoolTracks.length > 1;
   const isAdminOrTeacher = ["admin", "proprietor", "teacher"].includes(user?.role);
   const showTrackToggle = hasMultipleTracks && isAdminOrTeacher;
 
@@ -113,6 +116,12 @@ export default function DashboardLayout() {
     navigate("/login");
   };
 
+  const handleTrackChange = (newTrack) => {
+    changeTrack(newTrack);
+    // Optional: reload to reset all component states cleanly
+    window.location.reload();
+  };
+
   return (
     <div className="min-h-screen flex bg-slate-50 relative overflow-hidden">
       
@@ -134,7 +143,6 @@ export default function DashboardLayout() {
               <i className="fas fa-graduation-cap text-lg" />
             </div>
             <div>
-              {/* 👈 Kaventra Branding */}
               <div className="font-bold text-slate-800 leading-tight">Kaventra</div>
               <div className="text-xs text-slate-500">School Portal</div>
             </div>
@@ -147,6 +155,7 @@ export default function DashboardLayout() {
           </button>
         </div>
 
+        {/* ✅ Fixed: Use schoolTracks from context */}
         {showTrackToggle && (
           <div className="px-3 py-2 border-b bg-slate-50">
             <div className="text-xs text-slate-500 mb-1">Viewing:</div>
@@ -208,26 +217,30 @@ export default function DashboardLayout() {
 
             {showTrackToggle ? (
               <div className="flex items-center gap-2 bg-slate-100 rounded-lg p-1">
-                <button
-                  onClick={() => changeTrack("nursery_primary")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                    activeTrack === "nursery_primary"
-                      ? "bg-white text-blue-900 shadow-sm"
-                      : "text-slate-500 hover:text-slate-700"
-                  }`}
-                >
-                  <i className="fas fa-child mr-1"></i> Primary
-                </button>
-                <button
-                  onClick={() => changeTrack("secondary")}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                    activeTrack === "secondary"
-                      ? "bg-white text-blue-900 shadow-sm"
-                      : "text-slate-500 hover:text-slate-700"
-                  }`}
-                >
-                  <i className="fas fa-book-reader mr-1"></i> Secondary
-                </button>
+                {schoolTracks.includes("nursery_primary") && (
+                  <button
+                    onClick={() => handleTrackChange("nursery_primary")}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                      activeTrack === "nursery_primary"
+                        ? "bg-white text-blue-900 shadow-sm"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    <i className="fas fa-child mr-1"></i> Primary
+                  </button>
+                )}
+                {schoolTracks.includes("secondary") && (
+                  <button
+                    onClick={() => handleTrackChange("secondary")}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                      activeTrack === "secondary"
+                        ? "bg-white text-blue-900 shadow-sm"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    <i className="fas fa-book-reader mr-1"></i> Secondary
+                  </button>
+                )}
               </div>
             ) : (
               <div className="text-sm text-slate-500 font-medium hidden sm:block">
