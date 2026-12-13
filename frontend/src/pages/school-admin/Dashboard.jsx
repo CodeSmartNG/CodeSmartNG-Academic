@@ -1,11 +1,10 @@
-import { useEffect, useState, useRef } from "react"; // 👈 Added useRef
+import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 
 export default function SchoolAdminDashboard() {
   const { activeTrack } = useAuth();
-  const isSecondary = activeTrack === "secondary";
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [teachers, setTeachers] = useState([]);
@@ -22,20 +21,37 @@ export default function SchoolAdminDashboard() {
   const [bankMsg, setBankMsg] = useState(null);
   const [msg, setMsg] = useState(null);
 
-  // 👈 Logo Upload States
+  // Logo Upload States
   const [logoUrl, setLogoUrl] = useState("");
   const [logoMsg, setLogoMsg] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef(null); // Hidden file input reference
+  const fileInputRef = useRef(null);
 
   const [schoolData, setSchoolData] = useState(null);
   const [paying, setPaying] = useState(false);
 
+  // ── DYNAMIC TRACK LOGIC ─────────────────────────────────
+  const schoolTracks = schoolData?.tracks || [];
+  const isSecondary = schoolTracks.includes("secondary");
+  const isPrimary = schoolTracks.includes("nursery_primary");
+  const isBoth = isSecondary && isPrimary;
+
+  const sectionLabel = isBoth
+    ? "NURSERY & SECONDARY"
+    : isSecondary
+    ? "SECONDARY SECTION"
+    : "PRIMARY SECTION";
+
+  // Use activeTrack if valid, otherwise fallback to the first school track
+  const currentTrack = activeTrack && schoolTracks.includes(activeTrack) 
+    ? activeTrack 
+    : (schoolTracks[0] || "nursery_primary");
+
   const loadData = () => {
     api.get("/users?role=teacher").then(({ data }) => setTeachers(data.data.users || [])).catch(console.error);
-    api.get("/subjects", { params: { track: activeTrack } }).then(({ data }) => setSubjects(data.data.subjects || [])).catch(console.error);
+    api.get("/subjects", { params: { track: currentTrack } }).then(({ data }) => setSubjects(data.data.subjects || [])).catch(console.error);
     api.get("/users?role=parent").then(({ data }) => setParents(data.data.users || [])).catch(console.error);
-    api.get("/students/stats", { params: { track: activeTrack } }).then(({ data }) => setPupilStats(data.data)).catch(console.error);
+    api.get("/students/stats", { params: { track: currentTrack } }).then(({ data }) => setPupilStats(data.data)).catch(console.error);
     
     api.get("/schools/mine").then(({ data }) => {
       const school = data.data.school;
@@ -62,14 +78,12 @@ export default function SchoolAdminDashboard() {
         })
         .catch((err) => console.error("Verification failed", err));
     }
-  }, [searchParams, setSearchParams, activeTrack]);
+  }, [searchParams, setSearchParams, currentTrack]);
 
-  // 👈 Handle Logo Upload (Direct from clicking the logo)
   const handleLogoUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Basic size check
     if (file.size > 5 * 1024 * 1024) {
       return alert("Image is too large. Please choose an image under 5MB.");
     }
@@ -91,7 +105,6 @@ export default function SchoolAdminDashboard() {
     formData.append("upload_preset", uploadPreset);
 
     try {
-      // 1. Upload to Cloudinary
       const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
         method: "POST",
         body: formData,
@@ -99,7 +112,6 @@ export default function SchoolAdminDashboard() {
       const data = await res.json();
       
       if (data.secure_url) {
-        // 2. Save URL to MongoDB
         setLogoUrl(data.secure_url);
         await api.patch("/schools/mine", { logoUrl: data.secure_url });
         setLogoMsg({ type: "success", text: "Logo updated successfully!" });
@@ -132,8 +144,8 @@ export default function SchoolAdminDashboard() {
     e.preventDefault();
     setMsg(null);
     try {
-      await api.post("/subjects", { ...subjectForm, track: activeTrack });
-      setMsg({ type: "success", text: `${isSecondary ? "Secondary" : "Primary"} subject added!` });
+      await api.post("/subjects", { ...subjectForm, track: currentTrack });
+      setMsg({ type: "success", text: `${isSecondary && !isPrimary ? "Secondary" : "Primary"} subject added!` });
       setSubjectForm({ name: "", code: "" });
       loadData();
     } catch (err) {
@@ -188,14 +200,13 @@ export default function SchoolAdminDashboard() {
   return (
     <div className="p-6 max-w-6xl mx-auto">
       
-      {/* 👈 FANTASTIC UI: HERO BANNER WITH CLICKABLE LOGO */}
+      {/* HERO BANNER WITH CLICKABLE LOGO */}
       <div className="relative bg-gradient-to-r from-blue-900 to-indigo-900 rounded-3xl p-6 md:p-8 mb-8 shadow-xl overflow-hidden">
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-white opacity-10 rounded-full blur-2xl"></div>
         <div className="absolute bottom-0 left-0 -mb-10 -ml-10 w-40 h-40 bg-blue-400 opacity-20 rounded-full blur-2xl"></div>
 
         <div className="relative z-10 flex flex-col md:flex-row items-center gap-6">
           
-          {/* Hidden File Input */}
           <input 
             type="file" 
             accept="image/*" 
@@ -204,7 +215,6 @@ export default function SchoolAdminDashboard() {
             onChange={handleLogoUpload} 
           />
 
-          {/* Clickable Logo Container */}
           <div 
             className="relative group cursor-pointer" 
             onClick={() => fileInputRef.current.click()}
@@ -217,7 +227,6 @@ export default function SchoolAdminDashboard() {
                 <i className="fas fa-school text-4xl text-slate-300"></i>
               )}
 
-              {/* Uploading Overlay */}
               {uploading && (
                 <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                   <i className="fas fa-spinner fa-spin text-white text-2xl"></i>
@@ -225,13 +234,11 @@ export default function SchoolAdminDashboard() {
               )}
             </div>
 
-            {/* Small Camera Icon Overlay */}
             <div className="absolute -bottom-3 -right-3 bg-amber-500 hover:bg-amber-400 text-white w-9 h-9 rounded-full flex items-center justify-center shadow-lg transition-colors border-2 border-white">
               <i className="fas fa-camera text-sm"></i>
             </div>
           </div>
 
-          {/* School Info */}
           <div className="flex-1 text-center md:text-left">
             <h1 className="text-3xl font-bold text-white tracking-tight mb-1">{schoolData?.name || "Loading..."}</h1>
             <p className="text-blue-200 text-sm mb-4">{schoolData?.address || "No address set"}</p>
@@ -240,7 +247,7 @@ export default function SchoolAdminDashboard() {
               <span className={`px-4 py-1.5 rounded-full text-xs font-bold tracking-wide shadow-sm ${
                 isSecondary ? "bg-blue-500 text-white" : "bg-green-500 text-white"
               }`}>
-                {isSecondary ? "SECONDARY SECTION" : "PRIMARY SECTION"}
+                {sectionLabel}
               </span>
               <span className="px-4 py-1.5 rounded-full text-xs font-bold bg-white/20 text-white backdrop-blur-sm">
                 {schoolData?.slug}
@@ -255,11 +262,11 @@ export default function SchoolAdminDashboard() {
           </div>
         </div>
       </div>
-      {/* 👈 END HERO BANNER */}
 
+      {/* PUPIL COUNT CARDS */}
       {pupilStats?.trackSplit && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          {(pupilStats.trackSplit.primary > 0 || !isSecondary) && (
+          {pupilStats.trackSplit.primary > 0 && (
             <div className="bg-white rounded-xl shadow-sm p-5 border-l-4 border-green-500 flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Total Primary Pupils</p>
@@ -271,7 +278,7 @@ export default function SchoolAdminDashboard() {
             </div>
           )}
 
-          {(pupilStats.trackSplit.secondary > 0 || isSecondary) && (
+          {pupilStats.trackSplit.secondary > 0 && (
             <div className="bg-white rounded-xl shadow-sm p-5 border-l-4 border-blue-500 flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Total Secondary Pupils</p>
@@ -279,6 +286,20 @@ export default function SchoolAdminDashboard() {
               </div>
               <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
                 <i className="fas fa-book-reader text-xl"></i>
+              </div>
+            </div>
+          )}
+
+          {pupilStats.trackSplit.secondary > 0 && pupilStats.trackSplit.primary > 0 && (
+            <div className="bg-white rounded-xl shadow-sm p-5 border-l-4 border-indigo-500 flex items-center justify-between md:col-span-2">
+              <div>
+                <p className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Total Pupils (All Tracks)</p>
+                <h3 className="text-3xl font-bold text-slate-800 mt-1">
+                  {pupilStats.trackSplit.primary + pupilStats.trackSplit.secondary}
+                </h3>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i className="fas fa-users text-xl"></i>
               </div>
             </div>
           )}
@@ -323,9 +344,9 @@ export default function SchoolAdminDashboard() {
 
         {/* Add Subject */}
         <div className="bg-white rounded-xl shadow-sm p-6">
-          <h2 className="font-semibold text-slate-700 mb-4">Add a {isSecondary ? "Secondary" : "Primary"} Subject</h2>
+          <h2 className="font-semibold text-slate-700 mb-4">Add a {isSecondary && !isPrimary ? "Secondary" : "Primary"} Subject</h2>
           <form onSubmit={handleAddSubject} className="space-y-4">
-            <input required placeholder={isSecondary ? "e.g. Physics" : "e.g. Mathematics"} className="w-full border rounded-lg p-2" value={subjectForm.name} onChange={(e) => setSubjectForm({ ...subjectForm, name: e.target.value })} />
+            <input required placeholder={isSecondary && !isPrimary ? "e.g. Physics" : "e.g. Mathematics"} className="w-full border rounded-lg p-2" value={subjectForm.name} onChange={(e) => setSubjectForm({ ...subjectForm, name: e.target.value })} />
             <input placeholder="Code (optional)" className="w-full border rounded-lg p-2" value={subjectForm.code} onChange={(e) => setSubjectForm({ ...subjectForm, code: e.target.value })} />
             <button type="submit" className="w-full bg-green-600 text-white px-4 py-2 rounded-lg">+ Create Subject</button>
           </form>
@@ -372,7 +393,7 @@ export default function SchoolAdminDashboard() {
         </div>
 
         <div className="bg-white rounded-xl shadow-sm p-6">
-          <h2 className="font-semibold text-slate-700 mb-4">{isSecondary ? "Secondary" : "Primary"} Subjects ({subjects.length})</h2>
+          <h2 className="font-semibold text-slate-700 mb-4">{isSecondary && !isPrimary ? "Secondary" : "Primary"} Subjects ({subjects.length})</h2>
           {subjects.length === 0 ? <p className="text-sm text-slate-400">No subjects yet.</p> : (
             <ul className="divide-y">
               {subjects.map((s) => (
