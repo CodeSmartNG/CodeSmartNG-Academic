@@ -8,11 +8,15 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   
   // ── SAS: Active Track State ────────────────────────────────
-  // Defaults to nursery_primary, but loads from localStorage if set
+  // Start with whatever was saved in localStorage, or null
   const [activeTrack, setActiveTrack] = useState(
-    localStorage.getItem("csn_active_track") || "nursery_primary"
+    localStorage.getItem("csn_active_track") || null
   );
+  
+  // ── We store the school object so we can validate tracks ──
+  const [school, setSchool] = useState(null);
 
+  // ── Fetch user + school on mount ───────────────────────────
   useEffect(() => {
     const token = localStorage.getItem("csn_token");
     const cachedUser = localStorage.getItem("csn_user");
@@ -30,10 +34,32 @@ export const AuthProvider = ({ children }) => {
       return;
     }
 
-    api.get("/auth/me")
-      .then(({ data }) => {
-        setUser(data.data.user);
-        localStorage.setItem("csn_user", JSON.stringify(data.data.user));
+    Promise.all([
+      api.get("/auth/me"),
+      api.get("/schools/mine").catch(() => ({ data: { data: { school: null } } })),
+    ])
+      .then(([meRes, schoolRes]) => {
+        const fetchedUser = meRes.data.data.user;
+        const fetchedSchool = schoolRes.data?.data?.school || null;
+        
+        setUser(fetchedUser);
+        setSchool(fetchedSchool);
+        localStorage.setItem("csn_user", JSON.stringify(fetchedUser));
+
+        // ── Validate & correct activeTrack ──────────────────
+        if (fetchedSchool?.tracks?.length) {
+          const savedTrack = localStorage.getItem("csn_active_track");
+          const validTracks = fetchedSchool.tracks;
+          
+          // If saved track is valid → keep it
+          // If not saved or invalid → use first available track
+          const correctTrack = validTracks.includes(savedTrack)
+            ? savedTrack
+            : validTracks[0];
+          
+          setActiveTrack(correctTrack);
+          localStorage.setItem("csn_active_track", correctTrack);
+        }
       })
       .catch(() => {
         localStorage.removeItem("csn_token");
@@ -43,8 +69,13 @@ export const AuthProvider = ({ children }) => {
       .finally(() => setLoading(false));
   }, []);
 
-  // ── SAS: Wrapper to update Track and save to storage ───────
+  // ── Update active track (validates against school tracks) ──
   const changeTrack = (track) => {
+    // If school data is available, validate the track exists
+    if (school?.tracks && !school.tracks.includes(track)) {
+      console.warn(`Invalid track "${track}" — school only has:`, school.tracks);
+      return;
+    }
     setActiveTrack(track);
     localStorage.setItem("csn_active_track", track);
   };
@@ -63,6 +94,27 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("csn_user", JSON.stringify(backendData.user));
       setUser(backendData.user);
       
+      // ── After login, immediately fetch school tracks ───────
+      try {
+        const schoolRes = await api.get("/schools/mine");
+        const fetchedSchool = schoolRes.data?.data?.school;
+        setSchool(fetchedSchool);
+        
+        // Determine correct default track
+        if (fetchedSchool?.tracks?.length) {
+          const savedTrack = localStorage.getItem("csn_active_track");
+          const validTracks = fetchedSchool.tracks;
+          const correctTrack = validTracks.includes(savedTrack)
+            ? savedTrack
+            : validTracks[0];
+          
+          setActiveTrack(correctTrack);
+          localStorage.setItem("csn_active_track", correctTrack);
+        }
+      } catch (err) {
+        console.warn("Could not fetch school tracks after login:", err);
+      }
+      
       return backendData.user;
     } catch (err) {
       console.error("LOGIN ERROR:", err);
@@ -73,8 +125,10 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem("csn_token");
     localStorage.removeItem("csn_user");
-    localStorage.removeItem("csn_active_track"); // Clear track on logout
+    localStorage.removeItem("csn_active_track");
     setUser(null);
+    setSchool(null);
+    setActiveTrack(null);
   };
 
   return (
@@ -82,11 +136,12 @@ export const AuthProvider = ({ children }) => {
       value={{ 
         user, 
         setUser, 
+        school,        // 👈 Export school so components can use it
         login, 
         logout, 
         loading,
-        activeTrack,     // 👈 Exported
-        changeTrack      // 👈 Exported
+        activeTrack,
+        changeTrack
       }}
     >
       {children}
