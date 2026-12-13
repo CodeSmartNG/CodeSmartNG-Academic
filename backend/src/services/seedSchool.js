@@ -1,14 +1,28 @@
-
 import ClassLevel from "../models/ClassLevel.js";
 import Subject from "../models/Subject.js";
 
 const SECONDARY_LEVELS = [
-  { name: "JSS 1", code: "JSS1", sortOrder: 1 },
-  { name: "JSS 2", code: "JSS2", sortOrder: 2 },
-  { name: "JSS 3", code: "JSS3", sortOrder: 3 },
-  { name: "SSS 1", code: "SSS1", sortOrder: 4 },
-  { name: "SSS 2", code: "SSS2", sortOrder: 5 },
-  { name: "SSS 3", code: "SSS3", sortOrder: 6 },
+  { name: "JSS 1", code: "JSS1", sortOrder: 1, streams: [] },
+  { name: "JSS 2", code: "JSS2", sortOrder: 2, streams: [] },
+  { name: "JSS 3", code: "JSS3", sortOrder: 3, streams: [] },
+  {
+    name: "SSS 1",
+    code: "SSS1",
+    sortOrder: 4,
+    streams: ["science", "arts", "commercial"],
+  },
+  {
+    name: "SSS 2",
+    code: "SSS2",
+    sortOrder: 5,
+    streams: ["science", "arts", "commercial"],
+  },
+  {
+    name: "SSS 3",
+    code: "SSS3",
+    sortOrder: 6,
+    streams: ["science", "arts", "commercial"],
+  },
 ];
 
 const SECONDARY_SUBJECTS = [
@@ -38,43 +52,86 @@ const SECONDARY_SUBJECTS = [
 ];
 
 export const seedSecondarySchool = async (schoolId) => {
-  try {
-    const existingLevels = await ClassLevel.countDocuments({ schoolId });
-    if (existingLevels === 0) {
-      const levelsToInsert = SECONDARY_LEVELS.map((lvl) => ({
-        ...lvl,
-        schoolId,
-        track: "secondary",
-        assessmentColumns: lvl.code.startsWith("SSS")
-          ? [
-              { name: "CA 1", shortName: "CA1", maxScore: 10, sortOrder: 1 },
-              { name: "CA 2", shortName: "CA2", maxScore: 10, sortOrder: 2 },
-              { name: "Assignment", shortName: "ASG", maxScore: 10, sortOrder: 3 },
-              { name: "Examination", shortName: "EXM", maxScore: 70, sortOrder: 4 },
-            ]
-          : [
-              { name: "Class Assessment", shortName: "CA", maxScore: 40, sortOrder: 1 },
-              { name: "Examination", shortName: "EXM", maxScore: 60, sortOrder: 2 },
-            ],
-      }));
-      await ClassLevel.insertMany(levelsToInsert);
-    }
-
-    const existingSubjects = await Subject.countDocuments({ schoolId, track: "secondary" });
-    if (existingSubjects === 0) {
-      const uniqueSubjects = [];
-      const seen = new Set();
-      for (const sub of SECONDARY_SUBJECTS) {
-        if (!seen.has(sub.code)) {
-          seen.add(sub.code);
-          uniqueSubjects.push({ ...sub, schoolId });
-        }
-      }
-      await Subject.insertMany(uniqueSubjects);
-    }
-
-    console.log(`✅ Secondary levels and subjects seeded for school ${schoolId}`);
-  } catch (error) {
-    console.error(`❌ Error seeding school ${schoolId}:`, error);
+  if (!schoolId) {
+    throw new Error("seedSecondarySchool: schoolId is required");
   }
+
+  // ── 1. Seed ClassLevels (idempotent) ────────────────────
+  const existingLevelCount = await ClassLevel.countDocuments({ schoolId });
+  if (existingLevelCount === 0) {
+    const levelsToInsert = SECONDARY_LEVELS.map((lvl) => ({
+      ...lvl,
+      schoolId,
+      track: "secondary",
+      assessmentColumns: lvl.code.startsWith("SSS")
+        ? [
+            { name: "CA 1", shortName: "CA1", maxScore: 10, sortOrder: 1 },
+            { name: "CA 2", shortName: "CA2", maxScore: 10, sortOrder: 2 },
+            {
+              name: "Assignment",
+              shortName: "ASG",
+              maxScore: 10,
+              sortOrder: 3,
+            },
+            {
+              name: "Examination",
+              shortName: "EXM",
+              maxScore: 70,
+              sortOrder: 4,
+            },
+          ]
+        : [
+            {
+              name: "Class Assessment",
+              shortName: "CA",
+              maxScore: 40,
+              sortOrder: 1,
+            },
+            {
+              name: "Examination",
+              shortName: "EXM",
+              maxScore: 60,
+              sortOrder: 2,
+            },
+          ],
+    }));
+
+    try {
+      // ordered:false → continues on duplicate key errors
+      await ClassLevel.insertMany(levelsToInsert, { ordered: false });
+    } catch (err) {
+      // E11000 = duplicate key (safe to ignore — means another process beat us)
+      if (err.code !== 11000) throw err;
+      console.warn(
+        `⚠️  Some ClassLevels already existed for ${schoolId}, continuing.`
+      );
+    }
+  }
+
+  // ── 2. Seed Subjects (idempotent) ───────────────────────
+  const existingSubjectCount = await Subject.countDocuments({
+    schoolId,
+    track: "secondary",
+  });
+  if (existingSubjectCount === 0) {
+    const uniqueSubjects = [];
+    const seen = new Set();
+    for (const sub of SECONDARY_SUBJECTS) {
+      if (!seen.has(sub.code)) {
+        seen.add(sub.code);
+        uniqueSubjects.push({ ...sub, schoolId });
+      }
+    }
+
+    try {
+      await Subject.insertMany(uniqueSubjects, { ordered: false });
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+      console.warn(
+        `⚠️  Some Subjects already existed for ${schoolId}, continuing.`
+      );
+    }
+  }
+
+  console.log(`✅ Secondary levels and subjects seeded for school ${schoolId}`);
 };
