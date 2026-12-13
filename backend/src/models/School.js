@@ -67,19 +67,15 @@ const schoolSchema = new mongoose.Schema(
     },
     subscriptionExpiresAt: {
       type: Date,
-      default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30-day trial
+      default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     },
 
     // ── Academic settings ──────────────────────────────────────
     settings: {
-      // DEPRECATED — Migrated to ClassLevel collection (SAS Phase 1).
+      // UPDATED: Removed hardcoded default, handled in pre-save hook
       classes: {
         type: [String],
-        default: [
-          "Nursery 1", "Nursery 2", "Nursery 3",
-          "Primary 1", "Primary 2", "Primary 3",
-          "Primary 4", "Primary 5", "Primary 6",
-        ],
+        default: [], 
       },
       terms: {
         type: [String],
@@ -94,7 +90,6 @@ const schoolSchema = new mongoose.Schema(
         accountNumber: { type: String, trim: true },
       },
 
-      // DEPRECATED — Migrated to AssessmentComponent collection (SAS Phase 1).
       assessmentStructure: {
         type: [
           {
@@ -110,7 +105,6 @@ const schoolSchema = new mongoose.Schema(
         ],
       },
 
-      // DEPRECATED — Replaced by gradingScales (per-track).
       gradingScale: {
         type: [
           {
@@ -185,14 +179,13 @@ schoolSchema.pre("validate", async function (next) {
     const base = this.name
       .toLowerCase()
       .trim()
-      .replace(/[^a-z0-9\s-]/g, "") // remove special chars
-      .replace(/\s+/g, "-")         // spaces → dashes
-      .replace(/-+/g, "-")          // collapse dashes
-      .replace(/^-+|-+$/g, "");     // strip leading/trailing dashes
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-+|-+$/g, "");
 
     let slug = base || "school";
     let n = 0;
-    // Loop until slug is unique (excluding self on updates)
     while (
       await mongoose.models.School.exists({
         slug,
@@ -203,6 +196,32 @@ schoolSchema.pre("validate", async function (next) {
       slug = `${base || "school"}-${n}`;
     }
     this.slug = slug;
+  }
+  next();
+});
+
+// ── NEW: Auto-assign classes based on tracks ─────────────────
+schoolSchema.pre("save", function (next) {
+  // Only auto-populate on creation OR if classes array is empty
+  if (this.isNew || !this.settings.classes || this.settings.classes.length === 0) {
+    let defaultClasses = [];
+    
+    if (this.tracks.includes("nursery_primary")) {
+      defaultClasses.push(
+        "Nursery 1", "Nursery 2", "Nursery 3",
+        "Primary 1", "Primary 2", "Primary 3",
+        "Primary 4", "Primary 5", "Primary 6"
+      );
+    }
+    
+    if (this.tracks.includes("secondary")) {
+      defaultClasses.push(
+        "JSS 1", "JSS 2", "JSS 3",
+        "SSS 1", "SSS 2", "SSS 3"
+      );
+    }
+
+    this.settings.classes = defaultClasses;
   }
   next();
 });
