@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /register-school
+Disallow: /forgot-password
+
+Sitemap: https://kaventra.vercel.app/sitemap.xml
