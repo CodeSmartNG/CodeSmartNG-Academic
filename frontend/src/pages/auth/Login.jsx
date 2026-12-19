@@ -216,6 +216,17 @@ export default function Login() {
               Register Your School
             </Link>
 
+            {/* 👇 NEW: ID Card Maker Link */}
+            <a
+              href="https://codesmartngidcardmaker-frontend.vercel.app/login?redirect=%2Fcards%2Fhistory"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-center w-full bg-gradient-to-r from-emerald-600 to-emerald-800 hover:from-emerald-700 hover:to-emerald-900 text-white py-3 rounded-xl font-semibold shadow-lg shadow-emerald-700/20 transition-all flex items-center justify-center gap-2"
+            >
+              <i className="fas fa-id-card"></i>
+              Kaventra ID Card Maker
+            </a>
+
             <div className="pt-4 border-t border-slate-100 text-center">
               <button 
                 onClick={downloadRoadmap}
